@@ -81,6 +81,19 @@ const PLAN_CATALOG: readonly PlanCatalogItem[] = [
   },
 ] as const;
 
+function describeTargetCapacity(remaining: number | null): string {
+  switch (remaining) {
+    case null:
+      return 'Seu plano permite cadastrar sites e sistemas sem limite.';
+    case 0:
+      return 'Você atingiu o limite de sites e sistemas do plano.';
+    case 1:
+      return 'Você pode cadastrar mais 1 site ou sistema.';
+    default:
+      return `Você pode cadastrar mais ${remaining} sites ou sistemas.`;
+  }
+}
+
 export function PlansPanel() {
   const { client, session } = useSession();
   const [billingSummary, setBillingSummary] = useState<BillingSummaryResponse | null>(null);
@@ -156,6 +169,8 @@ export function PlansPanel() {
   return (
     <section aria-label="plans-page" className="plans-page">
       {error ? <p className="alert alert-danger" role="alert">{error}</p> : null}
+
+      {billingSummary ? <p>{describeTargetCapacity(billingSummary.usage.scanTargetsRemaining)}</p> : null}
 
       {pendingRequest ? (
         <p className="alert alert-info plans-hint" role="status">

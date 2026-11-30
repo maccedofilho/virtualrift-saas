@@ -1847,6 +1847,27 @@ describe('VirtualRift Dashboard App', () => {
     expect(screen.getByRole('link', { name: 'Voltar para minha conta' })).toBeInTheDocument();
   });
 
+  it.each([
+    { remaining: 0, expected: 'Você atingiu o limite de sites e sistemas do plano.' },
+    { remaining: 1, expected: 'Você pode cadastrar mais 1 site ou sistema.' },
+    { remaining: 2, expected: 'Você pode cadastrar mais 2 sites ou sistemas.' },
+    { remaining: null, expected: 'Seu plano permite cadastrar sites e sistemas sem limite.' },
+  ])('shows the plan capacity for $remaining remaining targets', async ({ remaining, expected }) => {
+    const storage = createStorage({
+      [SESSION_STORAGE_KEY]: JSON.stringify(createSession()),
+    });
+    const client = createClient();
+    client.tenants.getBillingSummary.mockResolvedValue(createBillingSummary({
+      usage: { scanTargetsUsed: 1, scanTargetsRemaining: remaining },
+    }));
+
+    renderApp({ storage, client });
+    await screen.findByRole('heading', { name: 'Por onde você quer começar?' });
+    goTo('plans');
+
+    expect(await screen.findByText(expected)).toBeInTheDocument();
+  });
+
   it('creates a backend plan change request for owner profiles', async () => {
     const storage = createStorage({
       [SESSION_STORAGE_KEY]: JSON.stringify(createSession()),
